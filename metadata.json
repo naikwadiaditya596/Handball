@@ -1,0 +1,5 @@
+{
+  "name": "Handball Association of India",
+  "description": "A web application for the Handball Association of India to manage events, players, and user registrations for competitions.",
+  "requestFramePermissions": []
+}
