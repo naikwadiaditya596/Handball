@@ -48,3 +48,24 @@ export interface Player {
 
 // Fix: Add a union type for different player categories for use in the player detail page.
 export type AnyPlayer = Player | InternationalPlayer | AwardWinningPlayer;
+
+export type ApplicationStatus = 'Pending' | 'Approved' | 'Rejected';
+
+export interface Application {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  type: 'Age Certificate';
+  submittedDate: string;
+  status: ApplicationStatus;
+  details: Record<string, any>;
+}
+
+export interface Notification {
+  id: string;
+  message: string;
+  link: string;
+  read: boolean;
+  timestamp: number;
+}

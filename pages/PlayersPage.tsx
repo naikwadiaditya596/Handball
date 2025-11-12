@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { MOCK_PLAYERS, INTERNATIONAL_PLAYERS_DATA, AWARD_WINNING_PLAYERS_DATA } from '../constants';
 import PlayerCard from '../components/PlayerCard';
@@ -21,10 +21,27 @@ const AwardWinnerCard: React.FC<{ player: AwardWinningPlayer }> = ({ player }) =
 
 const PlayersPage: React.FC = () => {
     const [activeTab, setActiveTab] = useState('state');
+    const [selectedCountry, setSelectedCountry] = useState('all');
+
     const { currentData, currentPage, totalPages, goToPage } = usePagination({
         data: MOCK_PLAYERS,
         itemsPerPage: 6,
     });
+
+    const internationalCountries = useMemo(() =>
+        ['all', ...Array.from(new Set(INTERNATIONAL_PLAYERS_DATA.map(p => p.country)))]
+    , []);
+
+    const filteredInternationalPlayers = useMemo(() =>
+        INTERNATIONAL_PLAYERS_DATA.filter(player =>
+            selectedCountry === 'all' || player.country === selectedCountry
+        )
+    , [selectedCountry]);
+    
+    const handleTabChange = (tabName: string) => {
+        setActiveTab(tabName);
+        setSelectedCountry('all');
+    };
 
     const renderContent = () => {
         switch (activeTab) {
@@ -43,29 +60,49 @@ const PlayersPage: React.FC = () => {
                 );
             case 'international':
                 return (
-                    <div className="shadow overflow-hidden border-b border-gray-200 sm:rounded-lg">
-                        <table className="min-w-full divide-y divide-gray-200">
-                            <thead className="bg-gray-100">
-                                <tr>
-                                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-                                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
-                                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Year</th>
-                                    <th scope="col" className="relative px-6 py-3"><span className="sr-only">View</span></th>
-                                </tr>
-                            </thead>
-                            <tbody className="bg-white divide-y divide-gray-200">
-                                {INTERNATIONAL_PLAYERS_DATA.map(player => (
-                                    <tr key={player.id}>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{player.name}</td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{player.category}</td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{player.year}</td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                            <Link to={`/players/${player.id}`} className="text-blue-600 hover:text-blue-900">View</Link>
-                                        </td>
-                                    </tr>
+                    <div>
+                        <div className="flex justify-end mb-4">
+                            <label htmlFor="country-filter" className="sr-only">Filter by country</label>
+                            <select
+                                id="country-filter"
+                                name="country-filter"
+                                value={selectedCountry}
+                                onChange={(e) => setSelectedCountry(e.target.value)}
+                                className="block w-full sm:w-auto pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+                            >
+                                {internationalCountries.map(country => (
+                                    <option key={country} value={country}>
+                                        {country === 'all' ? 'All Countries' : country}
+                                    </option>
                                 ))}
-                            </tbody>
-                        </table>
+                            </select>
+                        </div>
+                        <div className="shadow overflow-hidden border-b border-gray-200 sm:rounded-lg">
+                            <table className="min-w-full divide-y divide-gray-200">
+                                <thead className="bg-gray-100">
+                                    <tr>
+                                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Year</th>
+                                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Country</th>
+                                        <th scope="col" className="relative px-6 py-3"><span className="sr-only">View</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody className="bg-white divide-y divide-gray-200">
+                                    {filteredInternationalPlayers.map(player => (
+                                        <tr key={player.id}>
+                                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{player.name}</td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{player.category}</td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{player.year}</td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{player.country}</td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                                <Link to={`/players/${player.id}`} className="text-blue-600 hover:text-blue-900">View</Link>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 );
             case 'award-winners':
@@ -101,9 +138,9 @@ const PlayersPage: React.FC = () => {
                 </div>
                 
                 <div className="mb-8 flex justify-center space-x-2 sm:space-x-4 p-2 bg-gray-100 rounded-lg">
-                    <button className={getTabClass('state')} onClick={() => setActiveTab('state')}>State Players</button>
-                    <button className={getTabClass('international')} onClick={() => setActiveTab('international')}>International Players</button>
-                    <button className={getTabClass('award-winners')} onClick={() => setActiveTab('award-winners')}>Award Winners</button>
+                    <button className={getTabClass('state')} onClick={() => handleTabChange('state')}>State Players</button>
+                    <button className={getTabClass('international')} onClick={() => handleTabChange('international')}>International Players</button>
+                    <button className={getTabClass('award-winners')} onClick={() => handleTabChange('award-winners')}>Award Winners</button>
                 </div>
 
                 <div>

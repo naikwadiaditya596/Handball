@@ -1,13 +1,19 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useEvents } from '../hooks/useEvents';
 import { FullScreenLoader } from '../components/Spinner';
 import { generateGoogleCalendarUrl } from '../utils/calendar';
+import { SignedIn, useUser } from '@clerk/clerk-react';
+import { useToast } from '../context/ToastProvider';
+import * as api from '../services/api';
 
 const EventDetailPage: React.FC = () => {
     const { eventId } = useParams<{ eventId: string }>();
     const { events, isLoading, error } = useEvents();
+    const { user } = useUser();
+    const addToast = useToast();
+    const [isRegistering, setIsRegistering] = useState(false);
 
     if (isLoading) {
         return <FullScreenLoader />;
@@ -43,6 +49,23 @@ const EventDetailPage: React.FC = () => {
     const handleAddToCalendar = () => {
         const url = generateGoogleCalendarUrl(event);
         window.open(url, '_blank', 'noopener,noreferrer');
+    };
+
+    const handleRegister = async () => {
+        if (!user || !event) return;
+        setIsRegistering(true);
+        try {
+            const result = await api.registerForEvent(user.id, event.id);
+            if (result.success) {
+                addToast(result.message, 'success');
+            } else {
+                addToast(result.message, 'info');
+            }
+        } catch {
+            addToast('Registration failed. Please try again.', 'error');
+        } finally {
+            setIsRegistering(false);
+        }
     };
 
     return (
@@ -88,13 +111,22 @@ const EventDetailPage: React.FC = () => {
                             </ul>
                         </div>
                     )}
-                    <div className="p-6 bg-gray-50 flex justify-end">
+                    <div className="p-6 bg-gray-50 flex flex-col sm:flex-row justify-end space-y-4 sm:space-y-0 sm:space-x-4">
                         <button
                             onClick={handleAddToCalendar}
-                            className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none"
+                            className="inline-flex items-center justify-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md shadow-sm text-gray-700 bg-white hover:bg-gray-50 focus:outline-none"
                         >
                             Add to Google Calendar
                         </button>
+                         <SignedIn>
+                            <button
+                                onClick={handleRegister}
+                                disabled={isRegistering}
+                                className="inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none disabled:bg-blue-300"
+                            >
+                                {isRegistering ? 'Registering...' : 'Register for this Event'}
+                            </button>
+                        </SignedIn>
                     </div>
                 </div>
             </div>

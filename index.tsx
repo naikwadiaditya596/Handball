@@ -1,17 +1,10 @@
-// Fix: Add type definitions for Vite's import.meta.env to resolve the TypeScript error.
-declare global {
-  interface ImportMeta {
-    readonly env: {
-      readonly VITE_CLERK_PUBLISHABLE_KEY: string;
-    };
-  }
-}
 
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { ClerkProvider } from '@clerk/clerk-react';
 import { EventProvider } from './context/EventContext';
+import { NotificationProvider } from './context/NotificationContext';
 import { ToastProvider } from './context/ToastProvider';
 
 const PUBLISHABLE_KEY = process.env.VITE_CLERK_PUBLISHABLE_KEY;
@@ -29,11 +22,13 @@ const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
     <ClerkProvider publishableKey={PUBLISHABLE_KEY} afterSignOutUrl="/">
-        <EventProvider>
-            <ToastProvider>
-                <App />
-            </ToastProvider>
-        </EventProvider>
+        <NotificationProvider>
+            <EventProvider>
+                <ToastProvider>
+                    <App />
+                </ToastProvider>
+            </EventProvider>
+        </NotificationProvider>
     </ClerkProvider>
   </React.StrictMode>
 );
